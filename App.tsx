@@ -102,7 +102,7 @@ const App: React.FC = () => {
             <Partners />
           </>
         ) : currentPage === 'buildingSelection' ? (
-          <BuildingSelection onBack={backHome} />
+          <BuildingSelection onBack={backHome} onNavigate={navigate} />
         ) : currentPage === 'buildingIntake' ? (
           <BuildingIntake onBack={backHome} onNavigate={navigate} />
         ) : currentPage === 'faq' ? (

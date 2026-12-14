@@ -12,7 +12,6 @@ interface BuildingProofProps {
  *  在 BUILDINGS 新增一棟，這條名條會自己跟上 —— 不會出現「首頁寫 3 棟、內頁列 4 棟」這種說謊畫面。 */
 const ALL = Object.values(BUILDINGS).flat();
 const OPENED = ALL.filter((b) => b.status === 'opened');
-const DEVELOPING_COUNT = ALL.length - OPENED.length;
 
 const BuildingProof: React.FC<BuildingProofProps> = ({ onNavigate }) => {
   return (
@@ -27,32 +26,25 @@ const BuildingProof: React.FC<BuildingProofProps> = ({ onNavigate }) => {
             </p>
           </div>
 
-          {/* 12/14 原本是奶油色膠囊名條，他說沒質感 → 改成跟比較區同一套：白卡＋頂端色條＋粗體名稱 */}
-          <ul className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:justify-center">
+          {/* 12/14 膠囊名條、白卡＋色條都被說沒質感 → 改成編號清單：只靠字級、編號、細線撐版面 */}
+          <ol className="mt-6 grid border-t border-gray-200 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-3">
             {OPENED.map((building, i) => (
-              <li
-                key={building.name}
-                className={`flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white sm:w-[calc((100%-2.25rem)/4)] ${
-                  i === OPENED.length - 1 && OPENED.length % 2 === 1 ? 'col-span-2 sm:col-span-1' : ''
-                }`}
-              >
-                <span aria-hidden="true" className="h-1 bg-brand-red-mid"></span>
-                <div className="flex flex-1 items-center px-3.5 py-3">
-                  <p className="text-[15px] font-bold leading-snug text-gray-900 sm:whitespace-nowrap sm:px-1.5">{building.name}</p>
-                </div>
+              <li key={building.name} className="flex items-baseline gap-4 border-b border-gray-200 py-3.5">
+                <span className="w-6 flex-shrink-0 text-sm font-bold tabular-nums text-brand-red">{String(i + 1).padStart(2, '0')}</span>
+                <span className="text-base font-bold text-gray-900 md:text-lg">{building.name}</span>
               </li>
             ))}
-          </ul>
+          </ol>
 
-          <div className="mt-6 flex flex-col gap-2 border-t border-gray-100 pt-5 text-sm sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-gray-600">另有 {DEVELOPING_COUNT} 棟洽談與連署中</p>
+          <div className="mt-6">
             <button
               type="button"
               onClick={() => onNavigate('buildingSelection')}
-              className="group inline-flex items-center gap-1.5 font-bold text-brand-red transition-colors hover:text-red-700"
+              className="group inline-flex items-center gap-1.5 text-sm font-bold text-brand-red transition-colors hover:text-red-700"
             >
               看看有沒有你的大樓
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              {/* 箭頭一直往右輕彈，提示「點這裡」 */}
+              <ArrowRight className="h-4 w-4 animate-nudge motion-reduce:animate-none" />
             </button>
           </div>
         </Reveal>

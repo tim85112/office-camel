@@ -64,6 +64,12 @@ export default {
         },
         // 攀升箭頭：前段停住讓人看清楚，後段加速往上衝、下一顆接上。
         // 推 -50% 剛好換成直排的第二顆（跟跑馬燈同一招），所以看不出循環接縫。
+        // 箭頭往右輕彈：彈兩下、停一下
+        nudge: {
+          '0%, 40%, 100%': { transform: 'translateX(0)' },
+          '10%, 30%': { transform: 'translateX(5px)' },
+          '20%': { transform: 'translateX(1px)' },
+        },
         climb: {
           '0%, 22%': { transform: 'translateY(0)' },
           '100%': { transform: 'translateY(-50%)' },
@@ -74,6 +80,7 @@ export default {
         marquee: 'marquee 40s linear infinite',
         sheen: 'sheen 3.2s ease-out infinite',
         glow: 'glow 2.6s ease-in-out infinite',
+        nudge: 'nudge 1.8s ease-in-out infinite',
         climb: 'climb 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite',
       },
     },

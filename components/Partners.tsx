@@ -34,7 +34,7 @@ const Partners: React.FC = () => {
               <span className="pb-2 text-left text-lg font-bold leading-tight text-gray-700 md:text-xl">
                 家以上
                 <br />
-                台中餐廳
+                合作餐廳
               </span>
             </div>
             <p className="mt-4 text-lg text-gray-600">從巷弄小店到連鎖品牌，每天換菜單。</p>

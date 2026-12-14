@@ -30,7 +30,6 @@ const HowItWorks: React.FC<HowItWorksProps> = ({ onNavigate }) => {
           <div className="mx-auto mb-14 max-w-2xl text-center md:mb-16">
             <p className="mb-3 text-sm font-bold tracking-[0.2em] text-brand-yellow">HOW IT WORKS</p>
             <h2 className="text-3xl font-bold text-white md:text-5xl">簡單三步驟，輕鬆搞定</h2>
-            <p className="mt-4 text-lg text-white/60">不需揪團、不用找零錢，一個人也能點。</p>
           </div>
         </Reveal>
 

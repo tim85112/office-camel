@@ -38,15 +38,7 @@ const Partners: React.FC = () => {
               </span>
             </div>
             <p className="mt-4 text-lg text-gray-600">從巷弄小店到連鎖品牌，每天換菜單。</p>
-
-            <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {PARTNER_CATEGORIES.map((c) => (
-                <span key={c.label} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-sm font-bold text-gray-700 shadow-sm ring-1 ring-black/5">
-                  <c.icon className="h-4 w-4 text-brand-red" />
-                  {c.label}
-                </span>
-              ))}
-            </div>
+            {/* 12/14 分類圖示標籤拿掉：他說「很有 AI 感、沒質感」 */}
           </div>
         </Reveal>
       </div>

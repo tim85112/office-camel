@@ -6,8 +6,8 @@ import Reveal from './Reveal';
  * 「為什麼選擇商辦駝獸」
  *
  * 版型照他 12/14 指定的參考（「客製化 vs Wix vs Squarespace」那種）：
- * 每一方一張卡、頂端實色標題列、每列「粗體項目名＋一行數值」、細線分隔、底部一顆總結標籤，
- * 最下面一條整句結論。不要 emoji、不要裝飾圖示、字一律用看得清楚的深色。
+ * 每一方一張卡、頂端實色標題列、每列「粗體項目名＋一行數值」、細線分隔、底部一顆總結標籤。
+ * 底部那條整句結論 12/14 他說刪掉。不要 emoji、不要裝飾圖示、字一律用看得清楚的深色。
  * - 試過紅色漸層大卡、白底不等大方格，都被否決
  * - 「不用揪團、不用找零錢、一個人也能點」首頁開頭已經講過，這裡不要再放
  * 文字讀 constants.ts 的 COMPARISON_DATA，改文案只改那裡。
@@ -40,10 +40,6 @@ const Comparison: React.FC = () => {
                 tag="多付運費與平台費"
               />
             </div>
-
-            <p className="mx-auto mt-5 max-w-xl rounded-full bg-white px-4 py-2.5 text-center text-sm font-bold text-gray-700 ring-1 ring-gray-200 sm:mt-6">
-              同一份餐，在商辦駝獸就是店內價、不另收運費
-            </p>
           </div>
         </Reveal>
       </div>

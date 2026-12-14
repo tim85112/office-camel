@@ -10,9 +10,9 @@ interface HeroProps {
 
 /** rising：數字後面接攀升箭頭（取代原本的「+」），螢幕報讀改念「以上」 */
 const STATS: { value: string; label: string; rising?: boolean }[] = [
-  { value: '2,000', label: '位商辦會員在用', rising: true },
+  { value: '3,000', label: '位商辦會員在用', rising: true },
   { value: '$0', label: '運費・低消・平台費' },
-  { value: '60', label: '合作餐廳，天天換菜單', rising: true },
+  { value: '70', label: '合作餐廳，天天換菜單', rising: true },
 ];
 
 const chipClass =

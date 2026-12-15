@@ -102,14 +102,6 @@ const BuildingSelection: React.FC<BuildingSelectionProps> = ({ onBack, onNavigat
                             ))}
                         </ul>
 
-                        <ol className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-gray-600">
-                            {['加入大樓官方 LINE', '網站選餐、線上付款', '中午 1F 憑碼取餐'].map((t, i) => (
-                                <li key={t} className="whitespace-nowrap">
-                                    <span className="mr-1 font-bold text-brand-red">{i + 1}</span>
-                                    {t}
-                                </li>
-                            ))}
-                        </ol>
                     </section>
                 )}
 
@@ -129,7 +121,6 @@ const BuildingSelection: React.FC<BuildingSelectionProps> = ({ onBack, onNavigat
                                     <div key={d.id} className="mt-6">
                                         <p className="text-xs font-bold tracking-wider text-brand-red">
                                             {d.name.replace(/[【】]/g, '')}
-                                            <span className="ml-2 font-medium text-gray-500">{d.desc}</span>
                                         </p>
                                         <ul className="mt-2 divide-y divide-gray-200 border-y border-gray-200">
                                             {rows.map((b) => (

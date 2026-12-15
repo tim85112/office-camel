@@ -205,17 +205,17 @@ export const BUILDINGS: Record<District, Building[]> = {
         { name: '聯聚中雍大廈', slug: 'lianju-zhongyong', status: 'developing' },
     ],
     '台灣大道': [
-        { name: '龍邦世貿', status: 'developing' },
-        { name: '中港通商', status: 'developing' },
-        { name: '亞太雲端', status: 'developing' },
-        { name: '世紀金龍', status: 'developing' },
-        { name: '遠東金融', status: 'developing' },
+        { name: '龍邦世貿', slug: 'longbang-world-trade', status: 'developing' },
+        { name: '中港通商', slug: 'zhonggang-tongshang', status: 'developing' },
+        { name: '亞太雲端', slug: 'asia-pacific-cloud', status: 'developing' },
+        { name: '世紀金龍', slug: 'century-golden-dragon', status: 'developing' },
+        { name: '遠東金融', slug: 'far-eastern-finance', status: 'developing' },
     ],
     '捷運文心': [
-        { name: '環球企業巨星', status: 'developing' },
-        { name: '生產力大樓', status: 'developing' },
-        { name: '龍觀天下', status: 'developing' },
-        { name: '宏全世界廣場', status: 'developing' },
+        { name: '環球企業巨星', slug: 'global-enterprise-star', status: 'developing' },
+        { name: '生產力大樓', slug: 'productivity-building', status: 'developing' },
+        { name: '龍觀天下', slug: 'longguan-tianxia', status: 'developing' },
+        { name: '宏全世界廣場', slug: 'honchuan-world-plaza', status: 'developing' },
     ]
 };
 

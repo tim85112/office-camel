@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Building2, ChevronRight, Search, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, Search, X } from 'lucide-react';
 import { BUILDINGS, DISTRICTS, type Building, type District } from '../constants';
 import type { Page } from '../types';
 import BuildingWishModal from './BuildingWishModal';
@@ -21,7 +21,6 @@ const norm = (s: string) => s.toLowerCase().replace(/[\s()（）【】・－\-]/
 
 const BuildingSelection: React.FC<BuildingSelectionProps> = ({ onBack, onNavigate }) => {
     const [query, setQuery] = useState('');
-    const [showModal, setShowModal] = useState(false);
     const [wishBuilding, setWishBuilding] = useState<Building | null>(null);
 
     const q = norm(query);
@@ -30,7 +29,6 @@ const BuildingSelection: React.FC<BuildingSelectionProps> = ({ onBack, onNavigat
     const developing = hits.filter((b) => !(b.status === 'opened' && b.lineUrl));
     const openedTotal = ALL.filter((b) => b.status === 'opened' && b.lineUrl).length;
 
-    const wish = (b: Building) => (b.slug ? setWishBuilding(b) : setShowModal(true));
 
     return (
         <div className="min-h-screen bg-brand-cream pb-20 pt-24">
@@ -126,7 +124,7 @@ const BuildingSelection: React.FC<BuildingSelectionProps> = ({ onBack, onNavigat
                                             {rows.map((b) => (
                                                 <li key={b.name}>
                                                     <button
-                                                        onClick={() => wish(b)}
+                                                        onClick={() => setWishBuilding(b)}
                                                         className="group flex w-full items-center justify-between gap-3 py-3.5 text-left"
                                                     >
                                                         <span className="truncate text-base font-bold text-gray-800 group-hover:text-gray-900">
@@ -169,31 +167,6 @@ const BuildingSelection: React.FC<BuildingSelectionProps> = ({ onBack, onNavigat
                 </div>
             </div>
 
-            {showModal && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-sm animate-in fade-in duration-200"
-                    onClick={() => setShowModal(false)}
-                >
-                    <div
-                        className="w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-2xl animate-in zoom-in-95 duration-200"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand-yellow/20">
-                            <Building2 className="h-8 w-8 text-brand-dark" />
-                        </div>
-                        <h3 className="mb-4 text-2xl font-bold text-gray-900">這棟大樓還差你一票！</h3>
-                        <p className="mb-8 leading-relaxed text-gray-600">
-                            如有 200+ 位同事參與連署<br />即立刻為您的大樓開通配送服務！
-                        </p>
-                        <button
-                            onClick={() => setShowModal(false)}
-                            className="w-full rounded-xl bg-brand-red px-6 py-3 font-bold text-white shadow-lg transition-colors hover:bg-red-700"
-                        >
-                            我知道了
-                        </button>
-                    </div>
-                </div>
-            )}
             {wishBuilding?.slug && (
                 <BuildingWishModal
                     buildingName={wishBuilding.name}

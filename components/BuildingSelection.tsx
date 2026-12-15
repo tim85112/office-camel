@@ -117,7 +117,7 @@ const BuildingSelection: React.FC<BuildingSelectionProps> = ({ onBack, onNavigat
                                 if (!rows.length) return null;
                                 return (
                                     <div key={d.id} className="mt-6">
-                                        <p className="text-xs font-bold tracking-wider text-brand-red">
+                                        <p className="text-base font-extrabold text-brand-red md:text-lg">
                                             {d.name.replace(/[【】]/g, '')}
                                         </p>
                                         <ul className="mt-2 divide-y divide-gray-200 border-y border-gray-200">

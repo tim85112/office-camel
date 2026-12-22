@@ -1,12 +1,14 @@
 import React from 'react';
-import { m } from 'motion/react';
-import type { Variants } from 'motion/react';
 
 /**
- * 標題逐字浮現（Motion Primitives「TextEffect」blur 款的做法）。
+ * 標題逐字浮現（Motion Primitives「TextEffect」blur 款的效果，改用純 CSS 做）。
  *
- * 用法：外層放一個 <BlurInGroup>，裡面任意位置放 <BlurInChars text="…" />，
- * 所有字依出現順序接力浮出來 —— 中間可以夾一般的 span（例如「店內價」那層紅字＋黃底線），不影響順序。
+ * 每個字一個 inline-block，套 animate-blur-in，用 animation-delay 接力。
+ * 純 CSS 的好處：不用等程式跑完，字一畫出來就開始動；關掉動態效果的人
+ * （motion-reduce:animate-none）直接看到完整標題。
+ *
+ * 用法：同一行標題拆成幾段時，後一段的 start 要接前一段 —— 用 charCount() 算，別手寫數字，
+ * 文案一改字數就會錯（錯了不報錯，只會兩段同時跳出來）。
  *
  * ⚠️ 每個字是 inline-block，瀏覽器的中文標點避頭尾規則就不管用了，
  * 「，」「。」可能被擠到下一行行首。所以收尾標點黏在前一個字、開頭的「黏在後一個字，當成同一格。
@@ -33,28 +35,22 @@ export function splitCjk(text: string): string[] {
   return units;
 }
 
-const group: Variants = {
-  hidden: {},
-  shown: { transition: { staggerChildren: 0.035, delayChildren: 0.1 } },
-};
+/** 這段字拆成幾格（給下一段當 start 用） */
+export const charCount = (text: string) => splitCjk(text).length;
 
-const char: Variants = {
-  hidden: { opacity: 0, y: 12, filter: 'blur(8px)' },
-  shown: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
-};
+const BASE_DELAY_MS = 100;
+const STEP_MS = 35;
 
-export const BlurInGroup: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <m.span initial="hidden" animate="shown" variants={group}>
-    {children}
-  </m.span>
-);
-
-export const BlurInChars: React.FC<{ text: string }> = ({ text }) => (
+export const BlurInChars: React.FC<{ text: string; start?: number }> = ({ text, start = 0 }) => (
   <>
     {splitCjk(text).map((u, i) => (
-      <m.span key={i} variants={char} className="inline-block">
+      <span
+        key={i}
+        className="inline-block animate-blur-in motion-reduce:animate-none"
+        style={{ animationDelay: `${BASE_DELAY_MS + (start + i) * STEP_MS}ms` }}
+      >
         {u}
-      </m.span>
+      </span>
     ))}
   </>
 );

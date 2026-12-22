@@ -1,9 +1,9 @@
 import React, { useCallback, useRef } from 'react';
-import { useInView } from 'motion/react';
 import { PARTNER_CATEGORIES } from '../constants';
 import type { Partner } from '../constants';
 import Reveal from './Reveal';
 import CountUp from './CountUp';
+import { useInViewOnce } from './useMotionHelpers';
 
 /**
  * 品牌牆
@@ -70,7 +70,7 @@ const Partners: React.FC = () => {
      畫面外那幾格永遠「不在畫面內」，要等滑進來那一刻才開始下載 —— 結果是空白白卡從邊邊滑進來、過一下才出現 logo（不報錯）。
      改成整區快捲到（前 600px）就一次全部下載，68 張合計約 400KB，捲到這裡才載，不搶首屏。 */
   const sectionRef = useRef<HTMLElement>(null);
-  const near = useInView(sectionRef, { once: true, margin: '600px 0px' });
+  const near = useInViewOnce(sectionRef, { rootMargin: '600px 0px' });
 
   return (
     <section ref={sectionRef} id="partners" className="relative overflow-hidden bg-gradient-to-b from-brand-cream to-brand-beige/40 py-20 md:py-28">

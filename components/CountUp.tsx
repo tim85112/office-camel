@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useInView, useReducedMotion } from 'motion/react';
 import { tween } from './tween';
+import { useInViewOnce, usePrefersReducedMotion } from './useMotionHelpers';
 
 interface CountUpProps {
   /** 畫面上要顯示的數字字串，例如 "3,000"、"70"。跳完一定停在這個字串，不會停在算出來的別的數 */
@@ -25,8 +25,8 @@ const CountUp: React.FC<CountUpProps> = ({ value, durationMs = 1600, delayMs = 0
   const target = Number(value.replace(/[^0-9]/g, ''));
   const withComma = value.includes(',');
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: '0px 0px -10% 0px' });
-  const reduce = useReducedMotion();
+  const inView = useInViewOnce(ref, { rootMargin: '0px 0px -10% 0px' });
+  const reduce = usePrefersReducedMotion();
   const canAnimate =
     !reduce && Number.isFinite(target) && typeof window !== 'undefined' && 'IntersectionObserver' in window;
 

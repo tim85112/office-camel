@@ -4,7 +4,11 @@ import { LINKS } from '../constants';
 import type { Page } from '../types';
 import RisingArrow from './RisingArrow';
 import CountUp from './CountUp';
-import { BlurInChars, BlurInGroup } from './BlurInText';
+import { BlurInChars, charCount } from './BlurInText';
+
+/* 標題四段，後一段的逐字延遲接著前一段 */
+const H1 = ['用', '「店內價」', '吃午餐，', '剩下的錢拿來買咖啡。'] as const;
+const H1_START = H1.map((_, i) => H1.slice(0, i).reduce((n, t) => n + charCount(t), 0));
 
 interface HeroProps {
   onNavigate: (page: Page) => void;
@@ -42,16 +46,14 @@ const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
 
             {/* 逐字浮現＋「店內價」底下的黃色螢光筆從左畫過去（12/23 第一輪動畫） */}
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-6">
-              <BlurInGroup>
-                <BlurInChars text="用" />
-                <span className="text-brand-red relative whitespace-nowrap">
-                  <span className="relative z-10"><BlurInChars text="「店內價」" /></span>
-                  <span className="absolute bottom-2 left-0 w-full h-3 bg-brand-yellow/60 -z-10 transform -rotate-2 animate-highlight-draw motion-reduce:animate-none"></span>
-                </span>
-                <BlurInChars text="吃午餐，" />
-                <br />
-                <BlurInChars text="剩下的錢拿來買咖啡。" />
-              </BlurInGroup>
+              <BlurInChars text={H1[0]} start={H1_START[0]} />
+              <span className="text-brand-red relative whitespace-nowrap">
+                <span className="relative z-10"><BlurInChars text={H1[1]} start={H1_START[1]} /></span>
+                <span className="absolute bottom-2 left-0 w-full h-3 bg-brand-yellow/60 -z-10 transform -rotate-2 animate-highlight-draw motion-reduce:animate-none"></span>
+              </span>
+              <BlurInChars text={H1[2]} start={H1_START[2]} />
+              <br />
+              <BlurInChars text={H1[3]} start={H1_START[3]} />
             </h1>
 
             <p className="text-lg md:text-xl text-gray-600 mb-8 max-w-xl mx-auto lg:mx-0 leading-relaxed">

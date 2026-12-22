@@ -1,17 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { ArrowRight, Check, MapPin, Plus, ShoppingBag } from 'lucide-react';
-import {
-  AnimatePresence,
-  m,
-  useInView,
-  useMotionValue,
-  useMotionValueEvent,
-  useReducedMotion,
-  useTransform,
-} from 'motion/react';
-import type { MotionValue } from 'motion/react';
 import Reveal from './Reveal';
 import { easeInOutCubic, tween } from './tween';
+import { useInViewOnce, usePrefersReducedMotion } from './useMotionHelpers';
 
 interface HowItWorksProps {
   onNavigate: (page: 'home' | 'buildingSelection') => void;
@@ -29,13 +21,14 @@ interface HowItWorksProps {
  * 上下兩區都是白底，這一區刻意壓深，讓滑到這裡的人停一下。
  * ⚠️ 示意裡不放價格、時間、份數 —— 各棟截止時間不同、價格會變，寫死就會在正式站說謊。
  *
- * 12/23 第一輪動畫：卡片之間的紅色箭頭改成一條會畫出來的線（Aceternity「Timeline」的做法），
+ * 12/23 第一輪動畫：卡片之間的紅色箭頭改成一條會畫出來的線（Aceternity「Timeline」的效果），
  * 線走到哪一步、那一步才亮起來、示意畫面才開始動：
  * - 電腦（三張橫排）：線在卡片上方，捲到這區就從左畫到右，約 1.8 秒走完
  * - 手機（直排）：線在卡片左邊，跟著手指往下滑一路畫下去；只往前不倒退，免得往回滑時動畫重播
+ * 動畫全用 CSS transition，不載動畫套件（原因見 useMotionHelpers.ts）。
  */
 const HowItWorks: React.FC<HowItWorksProps> = ({ onNavigate }) => {
-  const { gridRef, itemRefs, geo, progress, active } = useStepRail(3);
+  const { gridRef, itemRefs, fillRef, geo, initialFill, active } = useStepRail(3);
 
   return (
     <section id="how-it-works" className="relative overflow-hidden bg-brand-ink py-20 md:py-28">
@@ -53,7 +46,7 @@ const HowItWorks: React.FC<HowItWorksProps> = ({ onNavigate }) => {
 
         {/* pl-8 / md:pt-12 是留給那條線的位置：手機在左邊、電腦在上面 */}
         <div ref={gridRef} className="relative grid gap-6 pl-8 md:grid-cols-3 md:gap-8 md:pl-0 md:pt-12">
-          <StepRail geo={geo} progress={progress} active={active} />
+          <StepRail geo={geo} fillRef={fillRef} initialFill={initialFill} active={active} />
 
           <div ref={(el) => { itemRefs.current[0] = el; }} className="h-full">
             <Reveal delay={0} className="h-full">
@@ -108,16 +101,42 @@ const TIP_LINE = 0.62;
 /** 圓點離卡片頂端多遠（手機直排） */
 const DOT_OFFSET_Y = 40;
 
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
 function useStepRail(count: number) {
   const gridRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const fillRef = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<RailGeo | null>(null);
   const geoRef = useRef<RailGeo | null>(null);
   // 從 -0.1 開始：0 是第一顆圓點，要真的開始走了才亮第一步
-  const progress = useMotionValue(-0.1);
+  const progress = useRef(-0.1);
   const [active, setActive] = useState(0);
-  const reduce = useReducedMotion();
-  const inView = useInView(gridRef, { once: true, amount: 0.35 });
+  const reduce = usePrefersReducedMotion();
+  const inView = useInViewOnce(gridRef, { threshold: 0.35 });
+
+  /* 進度 → 線的長度（直接改 DOM，不經過 React 重畫，捲動時才不卡）＋亮到第幾步 */
+  const paint = useCallback(() => {
+    const g = geoRef.current;
+    const el = fillRef.current;
+    const v = clamp01(progress.current);
+    if (g && el) el.style.transform = g.orient === 'h' ? `scaleX(${v})` : `scaleY(${v})`;
+    const stops = g?.stops ?? [0, 0.5, 1];
+    const n = stops.filter((s) => progress.current >= s - 0.001).length;
+    setActive((prev) => (n > prev ? n : prev));
+  }, []);
+
+  /* 進度只往前走：往回滑不會倒退、示意畫面不會重播 */
+  const advance = useCallback(
+    (v: number) => {
+      const c = Math.min(1, Math.max(-0.1, v));
+      if (c > progress.current) {
+        progress.current = c;
+        paint();
+      }
+    },
+    [paint]
+  );
 
   /* 量位置。用 offsetLeft/offsetTop 不用 getBoundingClientRect：
      卡片外面包著 Reveal，進場時會往上浮 20px，用畫面座標量會量到浮動中的位置、線就歪掉 */
@@ -149,33 +168,29 @@ function useStepRail(count: number) {
     return () => ro.disconnect();
   }, [measure]);
 
-  /* 進度只往前走：往回滑不會倒退、示意畫面不會重播 */
-  const advance = useCallback(
-    (v: number) => {
-      const clamped = Math.min(1, Math.max(-0.1, v));
-      if (clamped > progress.get()) progress.set(clamped);
-    },
-    [progress]
-  );
+  /* 換了方向（電腦⇄手機寬度）要照新方向重畫一次 */
+  useEffect(() => {
+    paint();
+  }, [geo, paint]);
 
   /* 關掉動態效果、或量不到位置：直接全部走完，三步一次亮。
      ⚠️ 量不到位置時如果什麼都不做，三張示意會永遠是空的（不報錯），所以這裡兜底。 */
   useEffect(() => {
     if (reduce) {
-      progress.set(1);
+      advance(1);
       return;
     }
     const t = window.setTimeout(() => {
-      if (!geoRef.current) progress.set(1);
+      if (!geoRef.current) advance(1);
     }, 1500);
     return () => window.clearTimeout(t);
-  }, [reduce, progress]);
+  }, [reduce, advance]);
 
   /* 電腦：捲到這區就從左畫到右 */
   useEffect(() => {
     if (reduce || !inView || geo?.orient !== 'h') return;
-    return tween({ from: progress.get(), to: 1, durationMs: 1800, ease: easeInOutCubic, onUpdate: advance });
-  }, [reduce, inView, geo?.orient, progress, advance]);
+    return tween({ from: progress.current, to: 1, durationMs: 1800, ease: easeInOutCubic, onUpdate: advance });
+  }, [reduce, inView, geo?.orient, advance]);
 
   /* 手機：跟著捲動，筆尖停在螢幕 62% 高的位置 */
   useEffect(() => {
@@ -204,18 +219,15 @@ function useStepRail(count: number) {
     };
   }, [reduce, geo?.orient, advance]);
 
-  /* 進度 → 亮到第幾步 */
-  useMotionValueEvent(progress, 'change', (v) => {
-    const stops = geoRef.current?.stops ?? [0, 0.5, 1];
-    const n = stops.filter((s) => v >= s - 0.001).length;
-    setActive((prev) => (n > prev ? n : prev));
-  });
-
-  return { gridRef, itemRefs, geo, progress, active };
+  return { gridRef, itemRefs, fillRef, geo, initialFill: clamp01(progress.current), active };
 }
 
-const StepRail: React.FC<{ geo: RailGeo | null; progress: MotionValue<number>; active: number }> = ({ geo, progress, active }) => {
-  const fill = useTransform(progress, (v: number) => Math.min(1, Math.max(0, v)));
+const StepRail: React.FC<{
+  geo: RailGeo | null;
+  fillRef: RefObject<HTMLDivElement | null>;
+  initialFill: number;
+  active: number;
+}> = ({ geo, fillRef, initialFill, active }) => {
   if (!geo) return null;
   const first = geo.dots[0];
   const last = geo.dots[geo.dots.length - 1];
@@ -228,11 +240,15 @@ const StepRail: React.FC<{ geo: RailGeo | null; progress: MotionValue<number>; a
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
       <div className="absolute rounded-full bg-white/10" style={track}>
-        <m.div
+        <div
+          ref={fillRef}
           className={`absolute inset-0 rounded-full shadow-[0_0_12px_rgba(253,201,57,0.55)] ${
             horizontal ? 'bg-gradient-to-r' : 'bg-gradient-to-b'
           } from-brand-yellow to-brand-red-light`}
-          style={horizontal ? { scaleX: fill, transformOrigin: 'left center' } : { scaleY: fill, transformOrigin: 'center top' }}
+          style={{
+            transformOrigin: horizontal ? 'left center' : 'center top',
+            transform: horizontal ? `scaleX(${initialFill})` : `scaleY(${initialFill})`,
+          }}
         />
       </div>
       {geo.dots.map((d, i) => {
@@ -266,7 +282,7 @@ const SELF_ACTIVATE_MS = 2500;
 
 const StepCard: React.FC<StepCardProps> = ({ number, title, description, active, children }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const seen = useInView(ref, { once: true, amount: 0.5 });
+  const seen = useInViewOnce(ref, { threshold: 0.5 });
   const [selfOn, setSelfOn] = useState(false);
   useEffect(() => {
     if (!seen || active) return;
@@ -275,7 +291,7 @@ const StepCard: React.FC<StepCardProps> = ({ number, title, description, active,
   }, [seen, active]);
   const on = active || selfOn;
 
-  /* 滑鼠移過去時，卡片上有一圈柔光跟著游標（Aceternity「Card Spotlight」的做法），只在有滑鼠的裝置 */
+  /* 滑鼠移過去時，卡片上有一圈柔光跟著游標（Aceternity「Card Spotlight」的效果），只在有滑鼠的裝置 */
   const onMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
@@ -320,56 +336,52 @@ const StepCard: React.FC<StepCardProps> = ({ number, title, description, active,
 
 /* ---------- 三張示意 ----------
    每張的外框（LINE 視窗、點餐卡）一開始就在，亮起來之後裡面的東西才動，
-   所以還沒輪到的卡片不會是一片空白。 */
+   所以還沒輪到的卡片不會是一片空白。
+   全部是 CSS transition：亮起來時換 class，延遲寫在 transitionDelay；關掉動態效果的人
+   （motion-reduce:transition-none）直接跳到完成畫面。 */
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const EASE_OUT = 'ease-[cubic-bezier(0.22,1,0.36,1)]';
+/** 尾端會超過一點再彈回來，用在 logo、綠勾這種「冒出來」的東西 */
+const EASE_POP = 'ease-[cubic-bezier(0.34,1.56,0.64,1)]';
+const delay = (on: boolean, ms: number): React.CSSProperties => ({ transitionDelay: on ? `${ms}ms` : '0ms' });
 
 /** 01：LINE 聊天室收到今日菜單 —— 訊息一則一則跳出來、三家 logo 依序冒出 */
-const LineMock: React.FC<{ active: boolean }> = ({ active }) => (
-  <div aria-hidden="true" className="w-full max-w-[15rem] -rotate-2 overflow-hidden rounded-2xl bg-white shadow-xl transition-transform duration-500 group-hover:rotate-0">
-    <div className="flex items-center gap-2 bg-[#06C755] px-3 py-2">
-      <img src="/icon-192.png" alt="" className="h-6 w-6 rounded-full bg-white" />
-      <span className="text-xs font-bold text-white">商辦駝獸・大樓專屬</span>
-    </div>
-    <div className="min-h-[8.5rem] space-y-2 bg-[#eef3f7] p-3">
-      <m.div
-        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-        animate={active ? { opacity: 1, y: 0, scale: 1 } : undefined}
-        transition={{ duration: 0.45, ease }}
-        style={{ transformOrigin: 'left bottom' }}
-        className="w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-xs text-gray-700 shadow-sm"
-      >
-        今天的菜單來了！
-      </m.div>
-      <m.div
-        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-        animate={active ? { opacity: 1, y: 0, scale: 1 } : undefined}
-        transition={{ duration: 0.45, ease, delay: 0.45 }}
-        style={{ transformOrigin: 'left bottom' }}
-        className="w-[85%] overflow-hidden rounded-2xl rounded-tl-sm bg-white shadow-sm"
-      >
-        <div className="flex gap-1 p-2">
-          {[
-            { src: '/logos/p54.webp', fit: 'object-cover' },
-            { src: '/logos/p56.webp', fit: 'object-cover' },
-            { src: '/logos/p58.webp', fit: 'object-contain ring-1 ring-gray-100' },
-          ].map((logo, i) => (
-            <m.img
-              key={logo.src}
-              src={logo.src}
-              alt=""
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={active ? { opacity: 1, scale: 1 } : undefined}
-              transition={{ type: 'spring', stiffness: 420, damping: 22, delay: 0.75 + i * 0.12 }}
-              className={`h-9 w-9 rounded-lg ${logo.fit}`}
-            />
-          ))}
+const LineMock: React.FC<{ active: boolean }> = ({ active }) => {
+  const bubble = `origin-bottom-left transition-[opacity,transform] duration-[450ms] ${EASE_OUT} motion-reduce:transition-none ${
+    active ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-2.5 scale-95 opacity-0'
+  }`;
+  return (
+    <div aria-hidden="true" className="w-full max-w-[15rem] -rotate-2 overflow-hidden rounded-2xl bg-white shadow-xl transition-transform duration-500 group-hover:rotate-0">
+      <div className="flex items-center gap-2 bg-[#06C755] px-3 py-2">
+        <img src="/icon-192.png" alt="" className="h-6 w-6 rounded-full bg-white" />
+        <span className="text-xs font-bold text-white">商辦駝獸・大樓專屬</span>
+      </div>
+      <div className="min-h-[8.5rem] space-y-2 bg-[#eef3f7] p-3">
+        <div className={`w-[85%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-xs text-gray-700 shadow-sm ${bubble}`}>今天的菜單來了！</div>
+        <div className={`w-[85%] overflow-hidden rounded-2xl rounded-tl-sm bg-white shadow-sm ${bubble}`} style={delay(active, 450)}>
+          <div className="flex gap-1 p-2">
+            {[
+              { src: '/logos/p54.webp', fit: 'object-cover' },
+              { src: '/logos/p56.webp', fit: 'object-cover' },
+              { src: '/logos/p58.webp', fit: 'object-contain ring-1 ring-gray-100' },
+            ].map((logo, i) => (
+              <img
+                key={logo.src}
+                src={logo.src}
+                alt=""
+                style={delay(active, 750 + i * 120)}
+                className={`h-9 w-9 rounded-lg transition-[opacity,transform] duration-500 ${EASE_POP} motion-reduce:transition-none ${logo.fit} ${
+                  active ? 'scale-100 opacity-100' : 'scale-[0.6] opacity-0'
+                }`}
+              />
+            ))}
+          </div>
+          <div className="border-t border-gray-100 py-1.5 text-center text-[11px] font-bold text-[#06C755]">看今日菜單</div>
         </div>
-        <div className="border-t border-gray-100 py-1.5 text-center text-[11px] font-bold text-[#06C755]">看今日菜單</div>
-      </m.div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 /** 02：點餐頁選餐 —— 第一家的「＋」被按下去變成紅色打勾，底下的結帳列滑出來 */
 const MenuMock: React.FC<{ active: boolean }> = ({ active }) => {
@@ -379,6 +391,8 @@ const MenuMock: React.FC<{ active: boolean }> = ({ active }) => {
     const t = window.setTimeout(() => setPicked(true), 650);
     return () => window.clearTimeout(t);
   }, [active]);
+
+  const icon = `absolute h-3.5 w-3.5 transition-[opacity,transform] duration-200 motion-reduce:transition-none`;
 
   return (
     <div aria-hidden="true" className="w-full max-w-[15rem] rotate-2 overflow-hidden rounded-2xl bg-white shadow-xl transition-transform duration-500 group-hover:rotate-0">
@@ -396,76 +410,85 @@ const MenuMock: React.FC<{ active: boolean }> = ({ active }) => {
                 <div className="text-xs font-bold text-gray-800">{item.name}</div>
                 <div className="mt-1 inline-block rounded bg-brand-yellow/30 px-1.5 text-[10px] font-bold text-brand-red-deep">店內價</div>
               </div>
-              <m.span
-                animate={added ? { scale: [1, 1.3, 1] } : { scale: 1 }}
-                transition={{ duration: 0.4, ease }}
-                className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-200 ${
-                  added ? 'bg-brand-red text-white' : 'bg-gray-100 text-gray-500'
+              <span
+                className={`relative flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-200 ${
+                  added ? 'animate-pop bg-brand-red text-white motion-reduce:animate-none' : 'bg-gray-100 text-gray-500'
                 }`}
               >
-                <AnimatePresence mode="wait" initial={false}>
-                  <m.span
-                    key={added ? 'check' : 'plus'}
-                    initial={{ scale: 0, rotate: -45 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    exit={{ scale: 0, rotate: 45 }}
-                    transition={{ duration: 0.18 }}
-                    className="flex"
-                  >
-                    {added ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                  </m.span>
-                </AnimatePresence>
-              </m.span>
+                <Plus className={`${icon} ${added ? 'rotate-45 scale-0 opacity-0' : 'rotate-0 scale-100 opacity-100'}`} />
+                {item.pick && (
+                  <Check className={`${icon} delay-100 ${added ? 'rotate-0 scale-100 opacity-100' : '-rotate-45 scale-0 opacity-0'}`} />
+                )}
+              </span>
             </div>
           );
         })}
       </div>
-      <m.div
-        initial={{ height: 0 }}
-        animate={{ height: picked ? 'auto' : 0 }}
-        transition={{ duration: 0.4, ease, delay: picked ? 0.25 : 0 }}
-        className="overflow-hidden"
+      {/* 高度從 0 長出來：grid 的 0fr→1fr 可以做 transition，height: auto 不行 */}
+      <div
+        className={`grid transition-[grid-template-rows] duration-[400ms] ${EASE_OUT} motion-reduce:transition-none ${
+          picked ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+        }`}
+        style={delay(picked, 250)}
       >
-        <div className="flex items-center justify-between bg-brand-red px-3 py-2 text-white">
-          <span className="flex items-center gap-1.5 text-xs font-bold"><ShoppingBag className="h-3.5 w-3.5" />已選 1 份</span>
-          <span className="rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-bold">去結帳</span>
+        <div className="min-h-0 overflow-hidden">
+          <div className="flex items-center justify-between bg-brand-red px-3 py-2 text-white">
+            <span className="flex items-center gap-1.5 text-xs font-bold"><ShoppingBag className="h-3.5 w-3.5" />已選 1 份</span>
+            <span className="rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-bold">去結帳</span>
+          </div>
         </div>
-      </m.div>
+      </div>
     </div>
   );
 };
 
 /** 03：取餐碼票券 —— 像出單機一樣由上往下印出來，印完綠色打勾彈出 */
-const TicketMock: React.FC<{ active: boolean }> = ({ active }) => (
+const TicketMock: React.FC<{ active: boolean }> = ({ active }) => {
+  /* 印完要把 clip-path 拿掉：撕線兩端的半圓有一半在票券外面，一直裁著左邊那顆會整個不見 */
+  const [printed, setPrinted] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const t = window.setTimeout(() => setPrinted(true), 900);
+    return () => window.clearTimeout(t);
+  }, [active]);
+  const clip = printed ? '' : active ? '[clip-path:inset(0_0_0_0)]' : '[clip-path:inset(0_0_100%_0)]';
+
+  return (
   <div aria-hidden="true" className="relative w-full max-w-[14rem] -rotate-2 transition-transform duration-500 group-hover:rotate-0">
-    <m.div
-      initial={{ opacity: 0, y: -18, clipPath: 'inset(0% 0% 100% 0%)' }}
-      animate={active ? { opacity: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)', transitionEnd: { clipPath: 'none' } } : undefined}
-      transition={{ duration: 0.8, ease }}
-      className="rounded-2xl bg-white shadow-xl"
+    {/* 陰影放外層：內層在「印」的時候用 clip-path 裁切，陰影放內層會被一起裁掉 */}
+    <div
+      className={`rounded-2xl transition-shadow duration-300 motion-reduce:transition-none ${active ? 'shadow-xl' : 'shadow-none'}`}
+      style={delay(active, 650)}
     >
-      <div className="px-4 pb-3 pt-4 text-center">
-        <div className="text-[11px] font-bold tracking-widest text-gray-400">取餐碼</div>
-        <div className="mt-1 text-5xl font-black tracking-wider text-brand-ink">A27</div>
+      <div
+        className={`rounded-2xl bg-white transition-[opacity,transform,clip-path] duration-[800ms] ${EASE_OUT} motion-reduce:transition-none ${
+          active ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0'
+        } ${clip}`}
+      >
+        <div className="px-4 pb-3 pt-4 text-center">
+          <div className="text-[11px] font-bold tracking-widest text-gray-400">取餐碼</div>
+          <div className="mt-1 text-5xl font-black tracking-wider text-brand-ink">A27</div>
+        </div>
+        {/* 撕線 */}
+        <div className="relative border-t-2 border-dashed border-gray-200">
+          <span className="absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full bg-brand-cream"></span>
+          <span className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full bg-brand-beige"></span>
+        </div>
+        <div className="flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-bold text-brand-red">
+          <MapPin className="h-3.5 w-3.5" />1F 取餐處
+        </div>
       </div>
-      {/* 撕線 */}
-      <div className="relative border-t-2 border-dashed border-gray-200">
-        <span className="absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full bg-brand-cream"></span>
-        <span className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full bg-brand-beige"></span>
-      </div>
-      <div className="flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-bold text-brand-red">
-        <MapPin className="h-3.5 w-3.5" />1F 取餐處
-      </div>
-    </m.div>
-    <m.span
-      initial={{ scale: 0, rotate: -30 }}
-      animate={active ? { scale: 1, rotate: 0 } : undefined}
-      transition={{ type: 'spring', stiffness: 380, damping: 16, delay: 0.85 }}
-      className="absolute -right-3 -top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#06C755] text-white shadow-lg ring-4 ring-white"
+    </div>
+    <span
+      style={delay(active, 850)}
+      className={`absolute -right-3 -top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[#06C755] text-white shadow-lg ring-4 ring-white transition-transform duration-500 ${EASE_POP} motion-reduce:transition-none ${
+        active ? 'rotate-0 scale-100' : '-rotate-[30deg] scale-0'
+      }`}
     >
       <Check className="h-5 w-5" strokeWidth={3} />
-    </m.span>
+    </span>
   </div>
-);
+  );
+};
 
 export default HowItWorks;

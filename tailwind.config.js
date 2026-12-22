@@ -74,6 +74,16 @@ export default {
           '0%, 22%': { transform: 'translateY(0)' },
           '100%': { transform: 'translateY(-50%)' },
         },
+        // 首屏標題逐字浮現：從模糊、偏下 12px 浮上來
+        'blur-in': {
+          '0%': { opacity: '0', transform: 'translateY(12px)', filter: 'blur(8px)' },
+          '100%': { opacity: '1', transform: 'none', filter: 'blur(0)' },
+        },
+        // 三步驟選餐示意：按下去的那顆鈕彈一下
+        pop: {
+          '0%, 100%': { transform: 'scale(1)' },
+          '45%': { transform: 'scale(1.3)' },
+        },
         // 首屏「店內價」黃色螢光筆從左畫到右。
         // 用 clip-path 不用 scaleX：底線本身有 -rotate-2，動 transform 會把旋轉蓋掉（不報錯、只會變水平）。
         'highlight-draw': {
@@ -97,6 +107,8 @@ export default {
         // 等標題「店內價」三個字浮出來之後才開始畫
         'highlight-draw': 'highlight-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both',
         'beam-spin': 'beam-spin 6s linear infinite',
+        'blur-in': 'blur-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both',
+        pop: 'pop 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
       },
     },
   },

@@ -74,6 +74,28 @@ export default {
           '0%, 22%': { transform: 'translateY(0)' },
           '100%': { transform: 'translateY(-50%)' },
         },
+        // 首屏標題逐字浮現：從模糊、偏下 12px 浮上來
+        'blur-in': {
+          '0%': { opacity: '0', transform: 'translateY(12px)', filter: 'blur(8px)' },
+          '100%': { opacity: '1', transform: 'none', filter: 'blur(0)' },
+        },
+        // 三步驟選餐示意：按下去的那顆鈕彈一下
+        pop: {
+          '0%, 100%': { transform: 'scale(1)' },
+          '45%': { transform: 'scale(1.3)' },
+        },
+        // 首屏「店內價」黃色螢光筆從左畫到右。
+        // 用 clip-path 不用 scaleX：底線本身有 -rotate-2，動 transform 會把旋轉蓋掉（不報錯、只會變水平）。
+        'highlight-draw': {
+          '0%': { clipPath: 'inset(0 100% 0 0)' },
+          '100%': { clipPath: 'inset(0 0 0 0)' },
+        },
+        // 比較區駝獸卡外框的流光：一大片錐形漸層繞中心轉，卡片外框那 2px 露出來的部分就是光。
+        // translate 要寫在關鍵影格裡，因為動畫會整個蓋掉元素原本的 transform。
+        'beam-spin': {
+          '0%': { transform: 'translate(-50%, -50%) rotate(0deg)' },
+          '100%': { transform: 'translate(-50%, -50%) rotate(360deg)' },
+        },
       },
       animation: {
         /* 秒數在元件用 inline style 覆寫，讓每一排的 px/秒 一致 */
@@ -82,6 +104,11 @@ export default {
         glow: 'glow 2.6s ease-in-out infinite',
         nudge: 'nudge 1.8s ease-in-out infinite',
         climb: 'climb 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite',
+        // 等標題「店內價」三個字浮出來之後才開始畫
+        'highlight-draw': 'highlight-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both',
+        'beam-spin': 'beam-spin 6s linear infinite',
+        'blur-in': 'blur-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both',
+        pop: 'pop 0.4s cubic-bezier(0.22, 1, 0.36, 1)',
       },
     },
   },

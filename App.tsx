@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import BuildingProof from './components/BuildingProof';
@@ -87,6 +88,11 @@ const App: React.FC = () => {
   const backHome = useCallback(() => navigate('home'), [navigate]);
 
   return (
+    // LazyMotion＋m 元件：只載淡入、位移、縮放這些用得到的動畫功能，網站檔案少 20KB 以上。
+    // strict：之後有人誤用完整版 <motion.div>，開發時會直接報錯，不會偷偷把整包拉回來。
+    // MotionConfig：手機設定「減少動態效果」的人，位移、縮放動畫直接跳到結尾，只留淡入。
+    <LazyMotion features={domAnimation} strict>
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-white font-sans text-gray-900 selection:bg-brand-red selection:text-white">
       <Navbar onNavigate={navigate} />
       <main>
@@ -118,6 +124,8 @@ const App: React.FC = () => {
       {/* Footer 移出首頁分支：每一頁都要能點到隱私權政策與服務條款 */}
       <Footer onNavigate={navigate} />
     </div>
+    </MotionConfig>
+    </LazyMotion>
   );
 };
 

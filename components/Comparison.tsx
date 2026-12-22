@@ -54,14 +54,34 @@ interface ColumnProps {
   tag: string;
 }
 
+/**
+ * 駝獸那張卡外框有一道光慢慢繞（Motion Primitives「BorderTrail」／Libraries dot dev「Border beam」的效果），
+ * 外送平台那張不動 —— 眼睛自然被帶到自己這邊。
+ *
+ * 做法：外層 2px 紅底＝原本的紅框，後面墊一塊 1000px 的錐形漸層繞中心轉，
+ * 被內層白卡蓋住、只剩外框那 2px 露出來，看起來就是一道光沿著框跑。
+ * - 用固定 1000px 不用百分比：手機版卡片又窄又高（約 150×430），用 300% 轉到斜角時會蓋不滿、光跑到一半斷掉
+ * - 只轉 transform，交給顯示卡算，不吃手機主執行緒
+ * - 關掉動態效果偏好的人只看到原本的紅框
+ */
+const BeamFrame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="relative h-full overflow-hidden rounded-2xl bg-brand-red-mid p-[2px] shadow-[0_16px_40px_-18px_rgba(201,70,37,0.45)]">
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute left-1/2 top-1/2 h-[1000px] w-[1000px] animate-beam-spin motion-reduce:hidden"
+      style={{
+        background:
+          'conic-gradient(from 0deg, transparent 0deg 280deg, rgba(253, 201, 57, 0.9) 335deg, #fff6d5 352deg, transparent 360deg)',
+      }}
+    />
+    <div className="relative flex h-full flex-col overflow-hidden rounded-[14px] bg-white">{children}</div>
+  </div>
+);
+
 const Column: React.FC<ColumnProps> = ({ title, tone, values, tag }) => {
   const brand = tone === 'brand';
-  return (
-    <div
-      className={`flex flex-col overflow-hidden rounded-2xl border-2 bg-white ${
-        brand ? 'border-brand-red-mid shadow-[0_16px_40px_-18px_rgba(201,70,37,0.45)]' : 'border-slate-400'
-      }`}
-    >
+  const body = (
+    <>
       <div className={`py-3.5 text-center text-base font-bold text-white sm:py-4 sm:text-xl ${brand ? 'bg-brand-red-mid' : 'bg-slate-500'}`}>
         {title}
       </div>
@@ -84,8 +104,11 @@ const Column: React.FC<ColumnProps> = ({ title, tone, values, tag }) => {
           {tag}
         </p>
       </div>
-    </div>
+    </>
   );
+
+  if (brand) return <BeamFrame>{body}</BeamFrame>;
+  return <div className="flex flex-col overflow-hidden rounded-2xl border-2 border-slate-400 bg-white">{body}</div>;
 };
 
 export default Comparison;

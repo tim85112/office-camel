@@ -3,6 +3,8 @@ import { ArrowRight, Building2, Store, Truck } from 'lucide-react';
 import { LINKS } from '../constants';
 import type { Page } from '../types';
 import RisingArrow from './RisingArrow';
+import CountUp from './CountUp';
+import { BlurInChars, BlurInGroup } from './BlurInText';
 
 interface HeroProps {
   onNavigate: (page: Page) => void;
@@ -38,12 +40,18 @@ const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
               台中商辦午餐救星
             </div>
 
+            {/* 逐字浮現＋「店內價」底下的黃色螢光筆從左畫過去（12/23 第一輪動畫） */}
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-6">
-              用<span className="text-brand-red relative whitespace-nowrap">
-                <span className="relative z-10">「店內價」</span>
-                <span className="absolute bottom-2 left-0 w-full h-3 bg-brand-yellow/60 -z-10 transform -rotate-2"></span>
-              </span>吃午餐，<br />
-              剩下的錢拿來買咖啡。
+              <BlurInGroup>
+                <BlurInChars text="用" />
+                <span className="text-brand-red relative whitespace-nowrap">
+                  <span className="relative z-10"><BlurInChars text="「店內價」" /></span>
+                  <span className="absolute bottom-2 left-0 w-full h-3 bg-brand-yellow/60 -z-10 transform -rotate-2 animate-highlight-draw motion-reduce:animate-none"></span>
+                </span>
+                <BlurInChars text="吃午餐，" />
+                <br />
+                <BlurInChars text="剩下的錢拿來買咖啡。" />
+              </BlurInGroup>
             </h1>
 
             <p className="text-lg md:text-xl text-gray-600 mb-8 max-w-xl mx-auto lg:mx-0 leading-relaxed">
@@ -98,7 +106,7 @@ const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
           {STATS.map((stat, idx) => (
             <div key={stat.label} className="px-6 py-5 sm:py-6 text-center">
               <dt className="flex items-center justify-center text-3xl font-extrabold text-brand-red">
-                {stat.value}
+                {stat.rising ? <CountUp value={stat.value} delayMs={idx * 150} /> : stat.value}
                 {stat.rising && (
                   <>
                     <span className="sr-only">以上</span>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowRight, Building2, Store, Truck } from 'lucide-react';
 import { LINKS } from '../constants';
 import type { Page } from '../types';
@@ -24,12 +24,27 @@ const STATS: { value: string; label: string; rising?: boolean }[] = [
 const chipClass =
   'inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold text-gray-700 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-red/40 hover:text-brand-red hover:shadow-md sm:gap-2 sm:px-4';
 
+/** 首屏捲出畫面就在 section 掛 data-paused，讓極光和按鈕停下來（CSS 在 index.css） */
+function usePauseWhenOffscreen(ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => {
+      el.toggleAttribute('data-paused', !entry.isIntersecting);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+}
+
 const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  usePauseWhenOffscreen(sectionRef);
+
   return (
-    <section id="hero" className="relative pt-24 pb-14 md:pt-28 md:pb-20 overflow-hidden bg-brand-beige/30">
-      {/* Background decoration */}
-      <div className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 bg-brand-yellow/20 rounded-full blur-3xl opacity-50"></div>
-      <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 bg-brand-red/10 rounded-full blur-3xl opacity-50"></div>
+    <section ref={sectionRef} id="hero" className="relative pt-24 pb-14 md:pt-28 md:pb-20 overflow-hidden bg-brand-beige/30">
+      {/* 右上角極光（12/23 他挑的 E），取代原本兩團模糊色塊 */}
+      <div className="hero-aurora" aria-hidden="true"></div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
@@ -56,18 +71,21 @@ const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
               <BlurInChars text={H1[3]} start={H1_START[3]} />
             </h1>
 
-            <p className="text-lg md:text-xl text-gray-600 mb-8 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+            <p className="text-lg md:text-xl text-gray-700 mb-8 max-w-xl mx-auto lg:mx-0 leading-relaxed">
               不需揪團、不用找零錢。一人就能點，
               <br className="hidden sm:block" />
               免運費、全程保溫箱直送大樓一樓。
             </p>
 
+            {/* 流動漸層按鈕（12/23 他挑的 G）：外框會閃到黃，字底下只在紅↔橘流動，白字才一直看得清楚 */}
             <button
               onClick={() => onNavigate('buildingSelection')}
-              className="group inline-flex items-center justify-center bg-brand-red text-white px-9 py-4 rounded-xl text-lg font-bold shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200"
+              className="hero-flow group inline-flex rounded-2xl p-[3px] shadow-[0_12px_30px_-10px_rgba(228,106,47,0.7)] hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-10px_rgba(228,106,47,0.85)] transition-[transform,box-shadow] duration-200"
             >
-              立即點餐
-              <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              <span className="hero-flow-inner inline-flex items-center justify-center rounded-[13px] px-[34px] py-[14px] text-lg font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25)]">
+                立即點餐
+                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </span>
             </button>
 
             <div className="mt-7 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-3 sm:justify-center lg:justify-start">
